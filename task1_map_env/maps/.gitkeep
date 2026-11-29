@@ -1,0 +1,2 @@
+# Place optional custom open-source 2D occupancy PNG maps here.
+# Built-in `cave` and `hm3d_1`..`hm3d_9` maps are resolved automatically from `irsim`.

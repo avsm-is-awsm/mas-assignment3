@@ -1,0 +1,33 @@
+[project]
+name = "mas-lbf-irsim"
+version = "0.1.0"
+description = "Level-Based Foraging in ir-sim with GNN-DQN (MAS Assignment 3 Task B)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "imageio>=2.37.0",
+    "ir-sim>=2.11.0",
+    "matplotlib>=3.10.0",
+    "numpy>=2.0.0",
+    "pillow>=11.0.0",
+    "pyyaml>=6.0.0",
+    "scipy>=1.14.0",
+    "shapely>=2.0.0",
+    "torch>=2.7.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "contract",
+    "task1_map_env",
+    "task2_lbf_rules",
+    "task3_gnn_model",
+    "task4_training",
+    "task5_eval_viz",
+]
+pythonpath = ["."]

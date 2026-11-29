@@ -1,0 +1,22 @@
+# Python & virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# IDE
+.idea/
+.vscode/
+
+# Personal docs, study guides & local explainers (kept out of git)
+docs/
+Task_B_Project_Explainer.pdf
+
+# Experiment outputs & media
+runs/
+results/
+*.gif
+*.mp4
+*.pt
+*.pth

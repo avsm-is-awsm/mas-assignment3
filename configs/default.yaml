@@ -1,0 +1,67 @@
+world:
+  map_name: "cave"           # "cave", "hm3d_1".."hm3d_9", "empty", or path to PNG
+  width: 20.0                # meters
+  height: 20.0               # meters
+  mdownsample: 5             # 500x500 -> 100x100 grid (0.2 m/cell)
+  step_time: 0.1             # ir-sim tick (s)
+  substeps: 5                # physics ticks per RL action
+  max_steps: 120             # RL steps per episode
+  collision_mode: "stop"
+
+robot:
+  kinematics: "omni"
+  radius: 0.30
+  safety_margin: 0.10
+  max_speed: 1.4
+  lidar_beams: 16
+  obs_radius: 5.5
+  comm_radius: 6.5
+  pickup_radius: 1.0
+
+lbf:
+  n_agents: 4
+  n_foods: 6
+  difficulty: "mixed"        # "mixed" or "strict_coop"
+  agent_levels: [1, 2]
+  max_food_level: 3
+  food_radius: 0.25
+  min_spawn_separation: 1.0
+
+observation:
+  k_nearest_foods: 3
+  k_nearest_agents: 2        # only appended in idqn_obs
+
+reward:
+  mode: "shaped"             # "shaped" or "sparse"
+  step_penalty: -0.004
+  failed_load_penalty: -0.02
+  collision_penalty: -0.04
+  shaping_coef: 0.02
+
+model:
+  algo: "gnn_dqn"            # "gnn_dqn" or "idqn"
+  hidden_dim: 64
+  gat_layers: 2
+  gat_heads: 4
+  use_comm_intent_bit: true
+  dueling: true
+
+training:
+  seed: 0
+  episodes: 800
+  batch_size: 128
+  buffer_capacity: 50000
+  warmup_steps: 2000
+  gamma: 0.98
+  lr: 3.0e-4
+  tau: 0.005
+  kl_reg_lambda: 0.03
+  grad_clip_norm: 10.0
+  eps_start: 1.0
+  eps_end: 0.05
+  eps_decay_steps: 30000
+  eval_interval: 50
+
+evaluation:
+  scales: [2, 4, 6, 8, 10, 12]
+  eval_episodes: 30
