@@ -29,7 +29,7 @@ To run tests for a single folder:
 uv run pytest task2_lbf_rules -v
 ```
 
-If you are training on an RTX 5080 (plugged into power), install the CUDA 12.8 PyTorch build:
+If you are training on a dedicated graphics card, install the CUDA 12.8 PyTorch build:
 
 ```powershell
 uv pip install --reinstall torch --index-url https://download.pytorch.org/whl/cu128
