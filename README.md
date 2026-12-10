@@ -19,6 +19,7 @@ Keep `contract/` and `configs/default.yaml` unchanged unless we all agree, since
 ## Setup
 
 ```powershell
+python -m pip install uv    (if using pip)
 uv sync
 uv run pytest -v
 ```
