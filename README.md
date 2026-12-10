@@ -11,7 +11,7 @@ Keep `contract/` and `configs/default.yaml` unchanged unless we all agree, since
 | Member | Folder | Code | Experiments | Report |
 | --- | --- | --- | --- | --- |
 | Christian | `task1_map_env/` | `map_loader.py`, `env.py`, `test_task1.py` | Map check & sim speed vs. `mdownsample` | Sec 1-2: Setup, `ir-sim` & `cave.png` |
-| TBD | `task2_lbf_rules/` | `lbf_rules.py`, `observations.py`, `heuristics.py`, `test_task2.py` | Reward shaping vs. sparse + heuristic baseline | Sec 3: LBF rules, POSG obs & heuristic |
+| Ajay | `task2_lbf_rules/` | `lbf_rules.py`, `observations.py`, `heuristics.py`, `test_task2.py` | Reward shaping vs. sparse + heuristic baseline | Sec 3: LBF rules, POSG obs & heuristic |
 | TBD | `task3_gnn_model/` | `networks.py`, `replay_buffer.py`, `test_task3.py` | IDQN vs. GNN-DQN (1-hop, 2-hop, intent bit) at N=4 | Sec 4: Model architecture & equations |
 | TBD | `task4_training/` | `trainer.py`, `train.py`, `test_task4.py` | Multi-seed training (N=2..10) & KL reg ablation | Sec 5: Training & non-stationarity |
 | TBD | `task5_eval_viz/` | `evaluate.py`, `render_demo.py`, `test_task5.py` | Scaling N=2..12, zero-shot (4->12), `cave` vs. `empty`, GIFs | Sec 6-7: Scaling results & discussion |
