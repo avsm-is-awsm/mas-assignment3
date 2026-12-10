@@ -20,8 +20,8 @@ from contract.types import MapSpec
 
 def resolve_map_source(map_name: str = 'cave') -> Path | None:
     """
-    Resolve map name and return the path to the correct PNG. Can be used with or without .png suffix \\
-    Note that the name is case sensitive - all IR-Sim maps are lowercase, double check for local maps \\
+    Resolve map name and return the path to the correct PNG. Can be used with or without .png suffix. \\
+    Note that the name is case sensitive - all IR-Sim maps are lowercase, double check for local maps. \\
     Possible default IR-Sim names: \\
          - cave \\
          - hm3d_1 to hm3d_9 \\
@@ -80,7 +80,23 @@ def load_occupancy_map(
     robot_radius: float = 0.30,
     safety_margin: float = 0.10,
 ) -> MapSpec:
-    """Load PNG map, downsample, fill obstacle holes, and extract largest free region."""
+    """
+    Loads the specified map and creates a MapSpec object for it. \\
+    Note that the name is case sensitive - all IR-Sim maps are lowercase, double check for local maps, \\
+    Possible names: \\
+         - cave \\
+         - hm3d_1 to hm3d_9 \\
+         - empty \\
+         - name of local png
+
+    :param str map_name: The name of the map png
+    :param float world_width: The simulation world width in meters
+    :param float world_height: The simulation world height in meters
+    :param int mdownsample: A downsampling factor for the png - increase to speed up simulation speed, lower for accuracy
+    :param float robot_radius: The simulation robot radius in meters
+    :param float safety_margin: A margin to ensure no robots start on top of each other or an obstacle 
+    
+    """
 
     map_png_path = resolve_map_source(map_name)
 
@@ -122,8 +138,8 @@ def load_occupancy_map(
     free_spawn_mask = labels == sizes.argmax()          # get the index' of the largest free area
 
     # debug - sanity check (irsim flips rows and columns, flip back normal)
-    plt.imshow(map.T, origin="lower", cmap="binary")
-    plt.savefig(Path(__file__).parent / "map_check.png", dpi=150, bbox_inches="tight")
+    #plt.imshow(map.T, origin="lower", cmap="binary")
+    #plt.savefig(Path(__file__).parent / "map_check.png", dpi=150, bbox_inches="tight")
 
     return MapSpec(
         name=map_name,
@@ -137,26 +153,96 @@ def load_occupancy_map(
 
 def sample_free_positions(
     map_spec: MapSpec,
-    count: int,
+    num_positions: int,
     min_separation: float,
     rng: np.random.Generator,
     max_attempts: int = 5000,
 ) -> np.ndarray:
-    """Sample `count` (x, y) coordinates inside `map_spec.free_spawn_mask`."""
-    raise NotImplementedError
+    """
+    Create an array of possible starting positions
 
+    :param MatpSpec map_spec: The map specification created by _load_occupancy_map_
+    :param int num_positions: The number of needed starting positions 
+    :param float min_seperation: The minimum distance between starting positions
+    :param np.random.Generator rng: The generator responsible for selecting random starting positions
+    :param int max_attempts: The maximum number of attempts, if reached _num_positions_ starting positions could not be found 
+    """
+
+    free_cells = np.argwhere(map_spec.free_spawn_mask)          # create list of free (x,y) points    
+    if len(free_cells) == 0:
+        raise ValueError("free_spawn_mask has no free cells")
+
+    cell = np.asarray(map_spec.cell_size)
+    offset = np.asarray(map_spec.offset)
+
+    chosen: list[np.ndarray] = []
+    for _ in range(max_attempts):
+        i, j = free_cells[rng.integers(len(free_cells))]      # random free cell
+        point = offset + (np.array([i, j]) + 0.5) * cell      # cell centre in metres
+
+        # add point if it has minimum seperation to other objects
+        if all(np.linalg.norm(point - p) >= min_separation for p in chosen):
+            chosen.append(point)
+            if len(chosen) == num_positions:
+                return np.array(chosen)
+
+    raise RuntimeError(
+        f"Only placed {len(chosen)}/{num_positions} points with separation {min_separation} m "
+        f"after {max_attempts} attempts"
+    )
 
 
 if __name__ == "__main__":
     """
-    Test functions during development
+    Test functions during development - then copy into pytest
     """
 
-    load_occupancy_map(
-        map_name = "cave",  # calls resolve_map_source
-        world_width = 100,
-        world_height = 100,
-        mdownsample = 5,
-        robot_radius = 0.3,
-        safety_margin = 0.10
-    )
+    world_width = 20.0
+    world_height = 20.0
+    mdownsample = 5
+    spawn_positions = 18
+
+    map_spec = load_occupancy_map("cave", world_width= world_width, world_height=world_height, mdownsample=mdownsample)
+
+    # shapes and types match the contract
+    assert map_spec.grid_map.shape == (100, 100)
+    assert map_spec.free_spawn_mask.shape == map_spec.grid_map.shape
+    assert map_spec.free_spawn_mask.dtype == bool
+    assert map_spec.cell_size == (0.2, 0.2)
+
+    # spawn region is one connected piece and never touches an obstacle
+    _, n_regions = ndimage.label(map_spec.free_spawn_mask)
+    
+    assert n_regions == 1
+    assert not (map_spec.free_spawn_mask & (map_spec.grid_map > 50)).any()
+
+    rng = np.random.default_rng(42)
+    spawn_points = sample_free_positions(map_spec, num_positions=spawn_positions, min_separation=1.0, rng=rng)
+
+    assert spawn_points.shape == (spawn_positions, 2)
+
+    idx = ((spawn_points - np.asarray(map_spec.offset)) / np.asarray(map_spec.cell_size)).astype(int)
+    assert map_spec.free_spawn_mask[idx[:, 0], idx[:, 1]].all()
+
+    x0, y0 = map_spec.offset
+    extent = (x0, x0 + map_spec.width, y0, y0 + map_spec.height)   # (left, right, bottom, top) in metres
+
+    dists = np.linalg.norm(spawn_points[:, None] - spawn_points[None, :], axis=-1)
+    np.fill_diagonal(dists, np.inf)
+    assert dists.min() >= 1.0
+
+    plt.plot(figsize=(6, 6))
+    plt.imshow(map_spec.grid_map.T > 50, origin="lower", cmap="binary", extent=extent)
+    plt.imshow(np.ma.masked_where(map_spec.free_spawn_mask, np.ones_like(map_spec.grid_map)).T,
+              origin="lower", cmap="binary", vmin=0, vmax=1, extent=extent)
+    plt.scatter(spawn_points[:, 0], spawn_points[:, 1], c="tab:blue", s=30, zorder=3)
+
+    # draw the robot footprint around each point to check clearance
+    ax = plt.gca()
+    for x, y in spawn_points:
+        ax.add_patch(plt.Circle((x, y), 0.3, fill=False, color="tab:blue"))
+
+    plt.xlabel("x [m]")
+    plt.ylabel("y [m]")
+    plt.title(f"{map_spec.name}: obstacles (black), spawns (blue)")
+    plt.savefig(Path(__file__).parent / "map_check.png", dpi=150, bbox_inches="tight")
