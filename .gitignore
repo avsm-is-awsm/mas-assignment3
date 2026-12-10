@@ -11,6 +11,7 @@ __pycache__/
 
 # Personal docs, study guides & local explainers (kept out of git)
 docs/
+task1_map_env/map_check.png
 Task_B_Project_Explainer.pdf
 
 # Experiment outputs & media
