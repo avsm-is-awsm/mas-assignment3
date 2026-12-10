@@ -18,8 +18,15 @@ Keep `contract/` and `configs/default.yaml` unchanged unless we all agree, since
 
 ## Setup
 
+If uv is not installed, it can be installed using pip:
+
 ```powershell
-python -m pip install uv    (if using pip)
+python -m pip install uv
+```
+
+Then uv is used to setup the virtual environment:
+
+```powershell
 uv sync
 uv run pytest -v
 ```
