@@ -76,7 +76,7 @@ def load_occupancy_map(
     map_name: str,
     world_width: float,
     world_height: float,
-    mdownsample: int = 5,
+    mdownsample: int = 1,
     robot_radius: float = 0.30,
     safety_margin: float = 0.10,
 ) -> MapSpec:
@@ -137,17 +137,13 @@ def load_occupancy_map(
     sizes[0] = 0                                        # label 0 = obstacles, ignore
     free_spawn_mask = labels == sizes.argmax()          # get the index' of the largest free area
 
-    # debug - sanity check (irsim flips rows and columns, flip back normal)
-    #plt.imshow(map.T, origin="lower", cmap="binary")
-    #plt.savefig(Path(__file__).parent / "map_check.png", dpi=150, bbox_inches="tight")
-
     return MapSpec(
-        name=map_name,
-        width=world_width,
-        height=world_height,
-        grid_map=map,
-        free_spawn_mask=free_spawn_mask,
-        cell_size=cell_size,
+        name = map_name,
+        width = world_width,
+        height = world_height,
+        grid_map = map.astype(np.float64) * 100,    # map is binary
+        free_spawn_mask = free_spawn_mask,
+        cell_size = cell_size,
     )
 
 
