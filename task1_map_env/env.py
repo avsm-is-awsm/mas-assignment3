@@ -313,7 +313,7 @@ class LBFIRSimEnv:
                 "step_time": float(w["step_time"]),
                 "collision_mode": str(w["collision_mode"]),
                 "obstacle_map": str(self.obstacle_png),          # absolute path
-                "mdownsample": 5,                                # map_loader already downsampled
+                "mdownsample": 1,                                # map_loader already downsampled
             }
         }
         with open(self.world_yaml, "w") as file:
