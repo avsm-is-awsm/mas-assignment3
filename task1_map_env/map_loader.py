@@ -109,9 +109,22 @@ def load_occupancy_map(
         map = resolve_obstacle_map(str(map_png_path))   # (nx, ny), 0–100
         map = map > 50                                  # values over 50 is an obstacle
 
-    # fill in obstacles and downsample
+    # fill enclosed obstacle interiors, then conservatively downsample (block-max)
     map = ndimage.binary_fill_holes(map)
-    map = map[::mdownsample, ::mdownsample]  
+    if mdownsample > 1:
+        trim_x = (map.shape[0] // mdownsample) * mdownsample
+        trim_y = (map.shape[1] // mdownsample) * mdownsample
+        map = (
+            map[:trim_x, :trim_y]
+            .reshape(trim_x // mdownsample, mdownsample, trim_y // mdownsample, mdownsample)
+            .any(axis=(1, 3))
+        )
+
+    # enclose the arena with a 1-cell border wall so robots cannot exit [0, W] x [0, H]
+    map[0, :] = True
+    map[-1, :] = True
+    map[:, 0] = True
+    map[:, -1] = True
 
     # calculate the cell size
     nx, ny = map.shape
@@ -126,8 +139,9 @@ def load_occupancy_map(
 
     # dilation increases size of all obstacles
     # using the structuring element the shape of the robot ensures space to start robot
-    map_padded = np.pad(map, 1, constant_values=True)
-    map_inflated = ndimage.binary_dilation(map_padded, structure=SE_robot)[1:-1, 1:-1]
+    pad = max(rx, ry, 1)
+    map_padded = np.pad(map, pad, constant_values=True)
+    map_inflated = ndimage.binary_dilation(map_padded, structure=SE_robot)[pad:-pad, pad:-pad]
 
     # extract features
     labels, n_regions = ndimage.label(~map_inflated)    # label connected free regions.
